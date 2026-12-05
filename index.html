@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Test Engine — Three.js Spatial Streaming &amp; Voxel GI Environment</title>
+  </head>
+  <body>
+    <canvas
+      id="viewport"
+      role="img"
+      aria-label="Interactive 3D 15 square kilometer forest landscape in Test Engine featuring spatial tile streaming, close-up cluster geometry, hierarchical 3D voxel proxy tiles, and voxel-based global illumination"
+    ></canvas>
+
+    <div id="webgl-fallback" class="fallback-banner" hidden role="alert">
+      <h2>WebGL 2 Required</h2>
+      <p>
+        Test Engine requires WebGL 2 (for 3D Voxel GI textures and instanced cluster streaming).
+        Please enable hardware acceleration or use a WebGL 2 compatible browser.
+      </p>
+    </div>
+
+    <!-- Top-Left Live Engine Telemetry Strip -->
+    <header id="telemetry-hud" class="hud-glass telemetry-card" aria-label="Engine Telemetry">
+      <div class="brand-row">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <h1>TEST ENGINE</h1>
+          <p class="brand-sub">Three.js CLOD + Hierarchical 3D Voxel Proxies + Voxel GI</p>
+        </div>
+        <div class="fps-badge" id="stat-fps">-- FPS</div>
+        <button
+          id="btn-toggle-telemetry"
+          class="icon-btn min-btn"
+          type="button"
+          aria-expanded="true"
+          aria-controls="telemetry-body"
+          aria-label="Minimize Engine Telemetry"
+          title="Minimize"
+        >
+          &minus;
+        </button>
+      </div>
+
+      <div id="telemetry-body">
+        <div class="metrics-grid">
+          <div class="metric">
+            <span class="metric-label">Landscape</span>
+            <span class="metric-val" id="stat-world">15.4 km²</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Virtual Forest</span>
+            <span class="metric-val" id="stat-virtual-trees">--</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Draw Calls</span>
+            <span class="metric-val" id="stat-draws">--</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">GPU VRAM Pool</span>
+            <span class="metric-val" id="stat-vram">--</span>
+          </div>
+        </div>
+
+        <div class="residency-bar-wrap" aria-label="Spatial Tile Residency Breakdown">
+          <div class="residency-header">
+            <span>Spatial Tile Streaming (<span id="stat-tile-total">784</span> tiles)</span>
+            <span id="stat-active-clusters">-- clusters</span>
+          </div>
+          <div class="residency-bar" role="presentation">
+            <div class="bar-seg seg-high" id="bar-high" style="width: 5%"></div>
+            <div class="bar-seg seg-mid" id="bar-mid" style="width: 10%"></div>
+            <div class="bar-seg seg-vfine" id="bar-vfine" style="width: 45%"></div>
+            <div class="bar-seg seg-vcoarse" id="bar-vcoarse" style="width: 40%"></div>
+          </div>
+          <div class="residency-legend">
+            <span><i class="swatch seg-high"></i>CLOD Hi: <b id="stat-t-high">0</b></span>
+            <span><i class="swatch seg-mid"></i>CLOD Mid: <b id="stat-t-mid">0</b></span>
+            <span><i class="swatch seg-vfine"></i>Vox Fine: <b id="stat-t-vfine">0</b></span>
+            <span><i class="swatch seg-vcoarse"></i>Vox Coarse: <b id="stat-t-vcoarse">0</b></span>
+          </div>
+        </div>
+
+        <div class="sub-metrics">
+          <span>Triangles: <b id="stat-tris">0</b></span>
+          <span>Active Voxels: <b id="stat-voxels">0</b></span>
+          <span>Grass Blades: <b id="stat-grass">0</b></span>
+        </div>
+
+        <div class="cam-readout" aria-label="Camera Position">
+          <span>Cam: <b id="stat-cam">0, 0, 0</b></span>
+          <span id="stat-cam-rot">Yaw 0° · Pitch 0° · FOV 58°</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Right-Hand Collapsible Engine Inspector -->
+    <aside id="inspector-panel" class="hud-glass inspector-panel" aria-label="Engine Inspector">
+      <div class="panel-header">
+        <h2>Engine Inspector</h2>
+        <button
+          id="btn-toggle-panel"
+          class="icon-btn min-btn"
+          type="button"
+          aria-expanded="true"
+          aria-controls="panel-body"
+          aria-label="Minimize Engine Inspector"
+          title="Minimize"
+        >
+          &minus;
+        </button>
+      </div>
+
+      <div id="panel-body" class="panel-body">
+        <section class="control-section">
+          <h3>Render &amp; Debug Views <kbd>1</kbd>–<kbd>5</kbd></h3>
+          <div class="mode-grid" role="radiogroup" aria-label="Render View Mode">
+            <button type="button" class="mode-btn active" data-mode="0">1 · Lit Final</button>
+            <button type="button" class="mode-btn" data-mode="1">2 · 3D Voxel Proxies</button>
+            <button type="button" class="mode-btn" data-mode="2">3 · Tile Streaming</button>
+            <button type="button" class="mode-btn" data-mode="3">4 · Voxel GI Bounce</button>
+            <button type="button" class="mode-btn" data-mode="4">5 · CLOD Clusters</button>
+          </div>
+          <p class="mode-caption" id="mode-caption">
+            Full rendering pipeline: close-up photographic leaf clusters, smooth distant 3D voxel proxy tiles, and 3D Voxel GI canopy light filtering.
+          </p>
+        </section>
+
+        <section class="control-section">
+          <h3>Camera Vistas (Reference Frames)</h3>
+          <div class="preset-list" id="preset-list"></div>
+        </section>
+
+        <section class="control-section">
+          <h3>Hardware &amp; Detail Scaling</h3>
+          <div class="tier-row" role="group" aria-label="Hardware Detail Presets">
+            <button type="button" class="tier-btn" data-tier="perf">Perf</button>
+            <button type="button" class="tier-btn active" data-tier="balanced">Balanced</button>
+            <button type="button" class="tier-btn" data-tier="ultra">Ultra</button>
+            <button type="button" class="tier-btn" data-tier="extreme">Extreme</button>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-grass-density">Grass Blade Density</label>
+              <output id="val-grass-density" for="sl-grass-density">1.55× (2.11M)</output>
+            </div>
+            <input type="range" id="sl-grass-density" min="0.25" max="3.0" step="0.05" value="1.55" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-tree-detail">Tree CLOD Budget</label>
+              <output id="val-tree-detail" for="sl-tree-detail">1.40×</output>
+            </div>
+            <input type="range" id="sl-tree-detail" min="0.5" max="2.5" step="0.05" value="1.4" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-footprint">Cluster→Voxel Footprint Switch</label>
+              <output id="val-footprint" for="sl-footprint">155 px</output>
+            </div>
+            <input type="range" id="sl-footprint" min="60" max="620" step="5" value="155" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-res-scale">Render Resolution Scale</label>
+              <output id="val-res-scale" for="sl-res-scale">100%</output>
+            </div>
+            <input type="range" id="sl-res-scale" min="0.5" max="1.5" step="0.05" value="1.0" />
+          </div>
+
+          <div class="toggle-row">
+            <label class="check-label" for="chk-voxels">
+              <input type="checkbox" id="chk-voxels" checked />
+              <span>Voxel Proxies (Distant Tiles)</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="control-section">
+          <h3>Season, Lighting &amp; Sound</h3>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-season">Season (Spr → Sum → Aut → Win)</label>
+              <output id="val-season" for="sl-season">Summer</output>
+            </div>
+            <input type="range" id="sl-season" min="0" max="2" step="0.02" value="0.28" />
+          </div>
+
+          <div class="audio-row">
+            <button
+              id="btn-toggle-audio"
+              class="audio-btn"
+              type="button"
+              aria-pressed="false"
+            >
+              <span id="audio-btn-label">Sound: Off (<kbd>M</kbd>)</span>
+            </button>
+            <div class="audio-vol-wrap">
+              <label for="sl-volume" class="sr-only">Sound Volume</label>
+              <input type="range" id="sl-volume" min="0" max="1" step="0.05" value="0.35" title="Sound Volume" />
+              <output id="val-volume" for="sl-volume">35%</output>
+            </div>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-sun-el">Sun Elevation</label>
+              <output id="val-sun-el" for="sl-sun-el">38°</output>
+            </div>
+            <input type="range" id="sl-sun-el" min="8" max="75" step="1" value="38" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-sun-az">Sun Azimuth</label>
+              <output id="val-sun-az" for="sl-sun-az">225°</output>
+            </div>
+            <input type="range" id="sl-sun-az" min="0" max="360" step="2" value="225" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-gi">Voxel GI Bounce Intensity</label>
+              <output id="val-gi" for="sl-gi">1.15×</output>
+            </div>
+            <input type="range" id="sl-gi" min="0" max="2.2" step="0.05" value="1.15" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-clouds">Cloud Cover</label>
+              <output id="val-clouds" for="sl-clouds">42%</output>
+            </div>
+            <input type="range" id="sl-clouds" min="0" max="0.9" step="0.02" value="0.42" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label for="sl-wind">Foliage Wind</label>
+              <output id="val-wind" for="sl-wind">75%</output>
+            </div>
+            <input type="range" id="sl-wind" min="0" max="1.6" step="0.05" value="0.75" />
+          </div>
+
+          <div class="toggle-row">
+            <label class="check-label" for="chk-grid">
+              <input type="checkbox" id="chk-grid" />
+              <span>Tile Grid Overlay (<kbd>G</kbd>)</span>
+            </label>
+            <label class="check-label" for="chk-orbit">
+              <input type="checkbox" id="chk-orbit" />
+              <span>Aerial Orbit (<kbd>O</kbd>)</span>
+            </label>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Bottom Controls Hint Pane -->
+    <footer id="controls-pill" class="hud-glass controls-pill" aria-label="Navigation Controls">
+      <div class="controls-pill-handle">
+        <span class="controls-pill-title">Controls</span>
+        <div id="controls-body" class="controls-body">
+          <span><strong>Drag</strong> Look</span>
+          <span><kbd>WASD</kbd> Fly</span>
+          <span><kbd>Q</kbd>/<kbd>E</kbd> Down/Up</span>
+          <span><kbd>Shift</kbd> Fast</span>
+          <span><kbd>Scroll</kbd> Dolly</span>
+          <span><kbd>M</kbd> Sound</span>
+          <span><kbd>H</kbd> HUD</span>
+        </div>
+        <button
+          id="btn-toggle-controls"
+          class="icon-btn min-btn controls-min-btn"
+          type="button"
+          aria-expanded="true"
+          aria-controls="controls-body"
+          aria-label="Minimize Navigation Controls"
+          title="Minimize"
+        >
+          &minus;
+        </button>
+      </div>
+    </footer>
+
+    <!-- Lower-Right Credit Signature -->
+    <div class="corner-credit" aria-label="Credits">Grown by Paul Fishwick and Gemini.</div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# OS & editor files
+.DS_Store
+*.log
+
+# Large local reference video (~98 MB, archived locally outside git)
+reference/*.mp4
+reference/*.webm
+reference/*.mkv

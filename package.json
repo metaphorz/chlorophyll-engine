@@ -1,0 +1,20 @@
+{
+  "name": "chlorophyll-engine-threejs",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Three.js environment implementing Chlorophyll Engine rendering methods: spatial tile streaming, close-up cluster geometry, hierarchical 3D voxel proxy tiles, and voxel-based global illumination.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.175.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0"
+  }
+}

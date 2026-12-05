@@ -1,0 +1,20 @@
+Bark textures, all CC0:
+Poly Haven (polyhaven.com): Jolcham Oak Bark 01, Trident Maple Bark, Pine Bark, Bark Willow.
+cgbookcase (cgbookcase.com): Birch Bark 01.
+
+Leaf sheets, CC0: ambientCG (ambientcg.com): LeafSet007, 010, 012, 013, 014, 016, 019, 024, 027, 028.
+
+Ground texture, CC0: Poly Haven (polyhaven.com): Forest Leaves 02.
+
+Gallery paintings are Dutch Golden Age landscapes, from Wikimedia Commons, where each file is marked public domain or CC0. See javascript/assets/gallery/catalog.json.
+
+---
+Stone / Granite photogrammetry PBR maps in public/assets/stone/:
+- rock_face_03 & rock_boulder_dry (Diffuse, OpenGL Normal, Roughness)
+- Source: Poly Haven (https://polyhaven.com), CC0 1.0 Universal Public Domain
+
+---
+Ambient nature audio loops in public/assets/audio/ (seamlessly crossfaded MP3 loops):
+- songbirds.mp3: derived from "Birds forest.ogg" (Wikimedia Commons, Public Domain)
+- river_stream.mp3: derived from "Shallow small river with stony riverbed.ogg" (Wikimedia Commons, Public Domain)
+- Outdoor breeze & winter wind: synthesized in stereo via broadband Web Audio filtering.
